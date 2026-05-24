@@ -1,19 +1,39 @@
 name: core_frontend
-description: "A new Flutter project."
+description: "UI Core System Flutter library: design tokens, theme presets, responsive widgets, layout presets and end-user personalization."
 publish_to: 'none'
 version: 0.1.0
 
 environment:
   sdk: ^3.10.7
+  flutter: ">=3.38.0"
+
+# Platforms supported by this library (Requirement 1.7).
+# Declared at the package level since `core_frontend` is a pure Dart/Flutter
+# library without native plugin code; the entries below mark every platform
+# as supported for `pub` and IDE tooling.
+platforms:
+  android:
+  ios:
+  web:
+  windows:
+  macos:
+  linux:
 
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  meta: ^1.16.0
+  shared_preferences: ^2.3.2
 
 dev_dependencies:
+  fake_async: ^1.3.1
+  flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
-  flutter_lints: ^6.0.0
+  glados: ^1.1.7
+  mocktail: ^1.0.4
 
 flutter:
   uses-material-design: true
