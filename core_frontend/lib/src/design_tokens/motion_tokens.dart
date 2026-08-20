@@ -54,13 +54,4 @@ class MotionTokens {
         durationSlow,
         curveStandard,
       );
-
-  @override
-  String toString() {
-    return 'MotionTokens('
-        'durationFast: $durationFast, '
-        'durationMedium: $durationMedium, '
-        'durationSlow: $durationSlow, '
-        'curveStandard: $curveStandard)';
-  }
 }

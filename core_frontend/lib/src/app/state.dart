@@ -17,15 +17,10 @@ import '../theme/core_theme_preset.dart';
 import '../theme/theme_resolver.dart';
 import '../util/clamps.dart';
 
-/// Debounce window before persisting state changes through the storage
-/// adapter. Exposed for testing only.
 @visibleForTesting
 const Duration coreConfiguratorPersistenceDebounce =
     Duration(milliseconds: 500);
 
-/// Live state of the configurator. Owns a [CoreConfiguratorState] snapshot
-/// that the UI renders from, and exposes setters that clamp inputs and
-/// schedule debounced writes to the [CoreStorageAdapter].
 class CoreConfiguratorStateController extends ChangeNotifier {
   CoreConfiguratorStateController({
     required CoreConfiguratorState initialState,
@@ -39,10 +34,6 @@ class CoreConfiguratorStateController extends ChangeNotifier {
   bool _disposed = false;
 
   CoreConfiguratorState get state => _state;
-
-  // ---------------------------------------------------------------------
-  // Theme
-  // ---------------------------------------------------------------------
 
   void setThemeMode(CoreThemeMode mode) {
     _setState(syncBackgroundWithActivePreset(_state.copyWith(themeMode: mode)));
@@ -72,66 +63,32 @@ class CoreConfiguratorStateController extends ChangeNotifier {
   void setCustomThemeColor(CoreCustomThemeColorField field, Color color) {
     final CoreDesignTokens base = _state.customTheme ??
         CoreThemePreset.byName(_state.themePresetName).tokens;
-    final ColorTokens currentColors = base.colors;
+    final ColorTokens current = base.colors;
+    final Color on = readableTextOn(color);
 
-    // Para cada cor de "container" (primary, secondary, surface, background)
-    // o `on*` correspondente é recalculado automaticamente pela luminância:
-    // texto preto sobre fundo claro, branco sobre fundo escuro. Isso evita
-    // contraste 1:1 quando o usuário escolhe, por exemplo, primary branca.
-    final Color readableOn = _readableOn(color);
+    final ColorTokens overridden = switch (field) {
+      CoreCustomThemeColorField.primary =>
+        current.copyWith(primary: color, onPrimary: on),
+      CoreCustomThemeColorField.secondary =>
+        current.copyWith(secondary: color, onSecondary: on),
+      CoreCustomThemeColorField.surface =>
+        current.copyWith(surface: color, onSurface: on),
+      CoreCustomThemeColorField.background =>
+        current.copyWith(background: color, onBackground: on),
+    };
 
-    final ColorTokens overriddenColors;
-    switch (field) {
-      case CoreCustomThemeColorField.primary:
-        overriddenColors = currentColors.copyWith(
-          primary: color,
-          onPrimary: readableOn,
-        );
-      case CoreCustomThemeColorField.secondary:
-        overriddenColors = currentColors.copyWith(
-          secondary: color,
-          onSecondary: readableOn,
-        );
-      case CoreCustomThemeColorField.surface:
-        overriddenColors = currentColors.copyWith(
-          surface: color,
-          onSurface: readableOn,
-        );
-      case CoreCustomThemeColorField.background:
-        overriddenColors = currentColors.copyWith(
-          background: color,
-          onBackground: readableOn,
-        );
-    }
-    final CoreDesignTokens nextCustomTheme = base.copyWith(
-      colors: overriddenColors,
-    );
-    // Mexer numa cor liga automaticamente o toggle de paleta personalizada.
-    // O field é registrado em customizedFields pra UI saber distinguir
-    // "escolhido pelo usuário" vs "herdado do preset".
-    final Set<CoreCustomThemeColorField> nextCustomized =
-        <CoreCustomThemeColorField>{..._state.customizedFields, field};
     _setState(
       _state.copyWith(
-        customTheme: nextCustomTheme,
+        customTheme: base.copyWith(colors: overridden),
         useCustomTheme: true,
-        customizedFields: nextCustomized,
+        customizedFields: <CoreCustomThemeColorField>{
+          ..._state.customizedFields,
+          field,
+        },
       ),
     );
   }
 
-  /// Cor de texto legível sobre [bg]. Preto puro para fundos claros,
-  /// branco puro para fundos escuros. Centralizado para garantir que
-  /// nunca aconteça texto invisível em cima de cor escolhida pelo usuário.
-  static Color _readableOn(Color bg) {
-    return relativeLuminance(bg) > 0.5
-        ? const Color(0xFF000000)
-        : const Color(0xFFFFFFFF);
-  }
-
-  /// Ativa/desativa a aplicação da paleta personalizada. Não destrói o
-  /// [CoreConfiguratorState.customTheme] guardado — ao reativar, as cores
-  /// voltam.
   void setUseCustomTheme({required bool enabled}) {
     if (_state.useCustomTheme == enabled) {
       return;
@@ -156,7 +113,7 @@ class CoreConfiguratorStateController extends ChangeNotifier {
   }
 
   List<CoreContrastWarning> get contrastWarnings {
-    // Avisos só fazem sentido quando o usuário está aplicando o custom.
+
     if (!_state.useCustomTheme) {
       return const <CoreContrastWarning>[];
     }
@@ -164,10 +121,7 @@ class CoreConfiguratorStateController extends ChangeNotifier {
     if (customTheme == null) {
       return const <CoreContrastWarning>[];
     }
-    // Filtra warnings: considera apenas pares cujos fields o usuário
-    // efetivamente customizou. Pares herdados do preset base já têm
-    // contraste validado. Warnings sem field correspondente (ex: error)
-    // sempre passam.
+
     final List<CoreContrastWarning> all =
         computeContrastWarnings(customTheme.colors);
     return all.where((w) {
@@ -176,43 +130,20 @@ class CoreConfiguratorStateController extends ChangeNotifier {
     }).toList();
   }
 
-  /// Mapeia um par de contraste pro field correspondente do picker, ou
-  /// `null` quando não há picker (caso de `error`). Usado para filtrar
-  /// warnings de pares que o usuário ainda não tocou.
   static CoreCustomThemeColorField? _pairToField(CoreContrastPair pair) {
-    switch (pair) {
-      case CoreContrastPair.primary:
-        return CoreCustomThemeColorField.primary;
-      case CoreContrastPair.surface:
-        return CoreCustomThemeColorField.surface;
-      case CoreContrastPair.background:
-        return CoreCustomThemeColorField.background;
-      case CoreContrastPair.error:
-        return null;
-    }
+    if (pair == CoreContrastPair.error) return null;
+    return CoreCustomThemeColorField.values.byName(pair.name);
   }
-
-  // ---------------------------------------------------------------------
-  // Background palette pick
-  // ---------------------------------------------------------------------
 
   void setBackgroundColor(Color color) {
     final Color clamped = clampBackgroundColor(_state, color);
     _setState(_state.copyWith(backgroundColor: clamped));
   }
 
-  // ---------------------------------------------------------------------
-  // Font scale
-  // ---------------------------------------------------------------------
-
   void setFontScale(double value) {
-    final double clamped = clampFontScaleReporting(value);
+    final double clamped = clampFontScale(value);
     _setState(_state.copyWith(fontScale: clamped));
   }
-
-  // ---------------------------------------------------------------------
-  // Layout
-  // ---------------------------------------------------------------------
 
   void setLayoutPresetName(String name) {
     final String clamped = clampLayoutPreset(name);
@@ -223,29 +154,22 @@ class CoreConfiguratorStateController extends ChangeNotifier {
     _setState(_state.copyWith(layoutMode: mode));
   }
 
-  // ---------------------------------------------------------------------
-  // Lifecycle / global resets / hydration
-  // ---------------------------------------------------------------------
-
   void resetAll() {
     _setState(CoreConfiguratorState.defaults);
   }
 
-  /// Replaces the state with a snapshot loaded from persistent storage.
-  /// Does not schedule a write (we just read the same data).
   void loadPersistedState(CoreConfiguratorState next) {
     _setState(next, persist: false);
   }
 
   String _baselinePreset() {
-    switch (_state.themeMode) {
-      case CoreThemeMode.dark:
-        return 'dark';
-      case CoreThemeMode.light:
-      case CoreThemeMode.system:
-      case CoreThemeMode.custom:
-        return 'light';
-    }
+    return switch (_state.themeMode) {
+      CoreThemeMode.dark => 'dark',
+      CoreThemeMode.light ||
+      CoreThemeMode.system ||
+      CoreThemeMode.custom =>
+        'light',
+    };
   }
 
   void _setState(CoreConfiguratorState next, {bool persist = true}) {
@@ -312,9 +236,6 @@ class CoreConfiguratorStateController extends ChangeNotifier {
   }
 }
 
-/// Propagates the live [CoreConfiguratorStateController] through the widget
-/// tree. Subscribers (the Configurator and its sections) rebuild whenever
-/// any setter mutates the underlying [CoreConfiguratorState].
 class CoreInheritedState
     extends InheritedNotifier<CoreConfiguratorStateController> {
   const CoreInheritedState({
@@ -336,9 +257,6 @@ class CoreInheritedState
   }
 }
 
-/// Propagates the developer-supplied [VisualConfig] through the widget
-/// tree. The config is immutable for the lifetime of [CoreApp], so a plain
-/// [InheritedWidget] is enough — no listener mechanics required.
 class CoreInheritedVisualConfig extends InheritedWidget {
   const CoreInheritedVisualConfig({
     super.key,

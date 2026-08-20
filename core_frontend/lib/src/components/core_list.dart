@@ -6,6 +6,7 @@ import '../design_tokens/core_design_tokens.dart';
 import '../responsive/core_breakpoint.dart';
 import 'core_card.dart';
 import 'slots.dart';
+import 'ui_role.dart';
 
 enum CoreListAxis {
 
@@ -24,7 +25,7 @@ enum CoreListVariant {
 }
 
 @immutable
-class CoreList extends StatelessWidget {
+class CoreList extends StatelessWidget implements UiRoleProvider {
 
   const CoreList({
     super.key,
@@ -52,40 +53,38 @@ class CoreList extends StatelessWidget {
   final bool excludeSemantics;
 
   @override
+  UiRole get uiRole => UiRole.list;
+
+  @override
   Widget build(BuildContext context) {
     final CoreDesignTokens tokens = CoreDesignTokens.of(context);
     final CoreBreakpoint breakpoint = CoreBreakpointX.of(context);
     final int columns = _resolveColumnCount(breakpoint);
-    final double padding = _paddingFor(breakpoint, tokens);
+    final double padding = breakpoint.padding(tokens.spacing);
     final double gap = tokens.spacing.spacingS;
 
-    final List<Widget> slotChildren = assembleSlots(
+    final Map<String, Widget> wrappedSlots = wrapSlotMap(
       <String, Widget?>{
-        'header': header,
-        'footer': footer,
+        if (header != null) 'header': header,
+        if (footer != null) 'footer': footer,
       },
       excludeSemantics: excludeSemantics,
     );
-    int slotCursor = 0;
-    final Widget? headerChild =
-        header != null ? slotChildren[slotCursor++] : null;
-    final Widget? footerChild =
-        footer != null ? slotChildren[slotCursor++] : null;
 
-    final List<Widget> decoratedItems = _decorateItems(tokens);
+    final List<Widget> decoratedItems = _decorateItems();
     final Widget itemsBlock = columns > 1
-        ? _buildGrid(decoratedItems, columns: columns, gap: gap, tokens: tokens)
+        ? _buildGrid(decoratedItems, columns: columns, gap: gap)
         : _buildVerticalStack(decoratedItems, gap: gap, tokens: tokens);
 
     final List<Widget> columnChildren = <Widget>[
-      if (headerChild != null) ...<Widget>[
-        headerChild,
+      if (wrappedSlots['header'] case final Widget h) ...<Widget>[
+        h,
         SizedBox(height: gap),
       ],
       itemsBlock,
-      if (footerChild != null) ...<Widget>[
+      if (wrappedSlots['footer'] case final Widget f) ...<Widget>[
         SizedBox(height: gap),
-        footerChild,
+        f,
       ],
     ];
 
@@ -98,54 +97,31 @@ class CoreList extends StatelessWidget {
       ),
     );
 
+    final Widget scoped = UiRoleScope(role: UiRole.list, child: body);
+
     if (excludeSemantics || semanticLabel == null) {
-      return body;
+      return scoped;
     }
     return Semantics(
       container: true,
       label: semanticLabel,
-      child: body,
+      child: scoped,
     );
   }
 
-  int _resolveColumnCount(CoreBreakpoint breakpoint) {
-    if (axis == CoreListAxis.vertical) {
-      return 1;
-    }
-    switch (breakpoint) {
-      case CoreBreakpoint.compact:
-        return 1;
-      case CoreBreakpoint.medium:
-        return 2;
-      case CoreBreakpoint.expanded:
-        return 3;
-      case CoreBreakpoint.large:
-        return 4;
-    }
-  }
+  int _resolveColumnCount(CoreBreakpoint breakpoint) =>
+      axis == CoreListAxis.vertical
+          ? 1
+          : switch (breakpoint) {
+              CoreBreakpoint.compact => 1,
+              CoreBreakpoint.medium => 2,
+              CoreBreakpoint.expanded || CoreBreakpoint.large => 3,
+            };
 
-  static double _paddingFor(
-    CoreBreakpoint breakpoint,
-    CoreDesignTokens tokens,
-  ) {
-    switch (breakpoint) {
-      case CoreBreakpoint.compact:
-        return tokens.spacing.spacingS;
-      case CoreBreakpoint.medium:
-        return tokens.spacing.spacingM;
-      case CoreBreakpoint.expanded:
-      case CoreBreakpoint.large:
-        return tokens.spacing.spacingL;
-    }
-  }
-
-  List<Widget> _decorateItems(CoreDesignTokens tokens) {
+  List<Widget> _decorateItems() {
     if (variant == CoreListVariant.cards) {
       return <Widget>[
-        for (final Widget item in items)
-          CoreCard(
-            content: item,
-          ),
+        for (final Widget item in items) CoreCard(content: item),
       ];
     }
     return List<Widget>.unmodifiable(items);
@@ -156,17 +132,16 @@ class CoreList extends StatelessWidget {
     required double gap,
     required CoreDesignTokens tokens,
   }) {
-    final List<Widget> rows = <Widget>[];
-    for (int i = 0; i < decoratedItems.length; i++) {
-      rows.add(decoratedItems[i]);
-      if (i < decoratedItems.length - 1) {
-        rows.add(_interItemSpacing(gap, tokens));
-      }
-    }
+    final Widget spacer = _interItemSpacing(gap, tokens);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
-      children: rows,
+      children: <Widget>[
+        for (int i = 0; i < decoratedItems.length; i++) ...<Widget>[
+          if (i > 0) spacer,
+          decoratedItems[i],
+        ],
+      ],
     );
   }
 
@@ -174,38 +149,20 @@ class CoreList extends StatelessWidget {
     List<Widget> decoratedItems, {
     required int columns,
     required double gap,
-    required CoreDesignTokens tokens,
   }) {
-    final List<Widget> rows = <Widget>[];
-    for (int rowStart = 0;
-        rowStart < decoratedItems.length;
-        rowStart += columns) {
-      final List<Widget> rowChildren = <Widget>[];
-      for (int col = 0; col < columns; col++) {
-        final int index = rowStart + col;
-        final Widget cell = index < decoratedItems.length
-            ? decoratedItems[index]
-            : const SizedBox.shrink();
-        if (col > 0) {
-          rowChildren.add(SizedBox(width: gap));
-        }
-        rowChildren.add(Expanded(child: cell));
-      }
-      rows.add(
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: rowChildren,
-        ),
-      );
-      final bool hasNextRow = rowStart + columns < decoratedItems.length;
-      if (hasNextRow) {
-        rows.add(_interItemSpacing(gap, tokens));
-      }
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: rows,
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final double itemWidth =
+            (constraints.maxWidth - gap * (columns - 1)) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: <Widget>[
+            for (final Widget item in decoratedItems)
+              SizedBox(width: itemWidth, child: item),
+          ],
+        );
+      },
     );
   }
 

@@ -5,20 +5,19 @@ import 'package:flutter/material.dart';
 import '../design_tokens/core_design_tokens.dart';
 import '../responsive/core_breakpoint.dart';
 import 'slots.dart';
+import 'ui_role.dart';
 
 enum CoreCardVariant {
-  /// Surface elevada com sombra. Mantém borda outline para visibilidade.
+
   elevated,
 
-  /// Surface plana sem sombra. Mantém borda outline para visibilidade.
   filled,
 
-  /// Surface plana com borda outline. Sem sombra.
   outlined,
 }
 
 @immutable
-class CoreCard extends StatelessWidget {
+class CoreCard extends StatelessWidget implements UiRoleProvider {
   const CoreCard({
     super.key,
     this.leading,
@@ -38,23 +37,32 @@ class CoreCard extends StatelessWidget {
   final Widget? subtitle;
   final Widget? content;
   final Widget? trailing;
-  final Widget? actions;
+  final List<Widget>? actions;
   final CoreCardVariant variant;
   final String? semanticLabel;
   final bool excludeSemantics;
   final VoidCallback? onTap;
 
   @override
+  UiRole get uiRole => UiRole.card;
+
+  @override
   Widget build(BuildContext context) {
     final CoreDesignTokens tokens = CoreDesignTokens.of(context);
     final CoreBreakpoint breakpoint = CoreBreakpointX.of(context);
-    final EdgeInsetsDirectional padding = _resolvePadding(tokens, breakpoint);
+
+    final UiRole? parentRole = UiRoleScope.maybeOf(context);
+    final bool insideCollection =
+        parentRole == UiRole.list || parentRole == UiRole.grid;
+    final EdgeInsetsDirectional padding = insideCollection
+        ? EdgeInsetsDirectional.zero
+        : _resolvePadding(tokens, breakpoint);
 
     final Map<String, Widget> wrappedSlots = wrapSlotMap(
       <String, Widget?>{
         'leading': leading,
-        'title': _wrapTitle(title),
-        'subtitle': _wrapSubtitle(subtitle),
+        'title': title,
+        'subtitle': subtitle,
         'content': content,
         'trailing': trailing,
         'actions': _wrapActions(actions),
@@ -88,39 +96,11 @@ class CoreCard extends StatelessWidget {
     CoreDesignTokens tokens,
     CoreBreakpoint breakpoint,
   ) {
-    final double value = switch (breakpoint) {
-      CoreBreakpoint.compact => tokens.spacing.spacingS,
-      CoreBreakpoint.medium => tokens.spacing.spacingM,
-      CoreBreakpoint.expanded || CoreBreakpoint.large => tokens.spacing.spacingL,
-    };
-    return EdgeInsetsDirectional.all(value);
+    return EdgeInsetsDirectional.all(breakpoint.padding(tokens.spacing));
   }
 
-  Widget? _wrapTitle(Widget? title) {
-    if (title == null || title is! Text) {
-      return title;
-    }
-    return DefaultTextStyle.merge(
-      overflow: TextOverflow.ellipsis,
-      maxLines: 1,
-      softWrap: false,
-      child: title,
-    );
-  }
-
-  Widget? _wrapSubtitle(Widget? subtitle) {
-    if (subtitle == null || subtitle is! Text) {
-      return subtitle;
-    }
-    return DefaultTextStyle.merge(
-      overflow: TextOverflow.ellipsis,
-      maxLines: 2,
-      child: subtitle,
-    );
-  }
-
-  Widget? _wrapActions(Widget? actions) {
-    if (actions == null) {
+  Widget? _wrapActions(List<Widget>? actions) {
+    if (actions == null || actions.isEmpty) {
       return null;
     }
     return Wrap(
@@ -128,7 +108,7 @@ class CoreCard extends StatelessWidget {
       runSpacing: 4,
       alignment: WrapAlignment.end,
       crossAxisAlignment: WrapCrossAlignment.center,
-      children: <Widget>[actions],
+      children: actions,
     );
   }
 
@@ -136,11 +116,6 @@ class CoreCard extends StatelessWidget {
     final BorderRadius borderRadius =
         BorderRadius.circular(tokens.radius.radiusM);
 
-    // Decisão arquitetural (testada): TODAS as variants têm a mesma borda
-    // outline visível para garantir que o card sempre seja perceptível
-    // independente do modo de tema. Variants diferem apenas em `elevation`
-    // (sombra Material). Para mudar a borda, atualize os testes em
-    // `test/components/core_card_border_test.dart` e justifique.
     final BorderSide outlineSide = BorderSide(
       color: tokens.colors.outline,
       width: tokens.border.borderWidthThin,

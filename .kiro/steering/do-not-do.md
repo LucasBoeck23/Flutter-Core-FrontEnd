@@ -8,11 +8,11 @@ Anti-padrões observados ao longo das sessões. Ler antes de propor mudança.
 
 ## Comentários e código
 
-- **Não acrescentar comentários óbvios**. `int count = 0; // initialize count to 0` é ruído.
-- **Não comentar para dizer o que o código faz**. Comente **por que** quando a razão não é evidente.
-- **Não adicionar header de banner** (`// =====`) em todo arquivo. Use só quando há seções genuínas no mesmo arquivo.
-- **Não traduzir código**. Identificadores e strings de log ficam em inglês.
-- **Não inventar TODO sem dono ou prazo**. TODO sem responsável vira lixo eterno.
+- **Nunca escreva comentários no código**. Nem `//`, nem `/* */`, nem `///`. Sem exceção.
+- **Sem doc comments**. API pública não recebe `///` — nome de função/classe/parâmetro deve ser autoexplicativo.
+- **Sem header de banner** (`// =====`) em arquivo.
+- **Sem TODO**. Tarefa pendente vira issue, spec ou conversa no chat.
+- O steering `coding-philosophy.md` reforça: tradeoffs e complexidade são reportados no chat, nunca no código.
 
 ## Arquitetura
 
@@ -46,7 +46,7 @@ Anti-padrões observados ao longo das sessões. Ler antes de propor mudança.
 
 ## Refactor
 
-- **Não trocar 50 linhas claras por 25 linhas abstratas que precisam de comentário**.
+- **Não trocar 50 linhas claras por 25 linhas abstratas**. Se o leitor precisaria de comentário pra entender, abstração tá ruim — e comentário não é solução, porque o steering proíbe.
 - **Não tentar "simplificar" sem ler o steering `simplification-rules.md`**.
 - **Não rodar `dart fix --apply` em massa sem revisar**. Pode introduzir mudanças não solicitadas.
 - **Não mudar API pública** (o que está em `lib/core_frontend.dart`) sem aviso explícito.

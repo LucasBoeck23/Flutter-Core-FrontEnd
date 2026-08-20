@@ -14,6 +14,8 @@ export 'src/components/core_carousel.dart' show CoreCarousel;
 export 'src/components/core_grid.dart' show CoreGrid;
 export 'src/components/core_list.dart'
     show CoreList, CoreListAxis, CoreListVariant;
+export 'src/components/ui_role.dart'
+    show UiRole, UiRoleProvider, UiRoleScope;
 
 export 'src/configurator/core_configurator.dart'
     show CoreConfigurator, CoreConfiguratorSection;
@@ -41,6 +43,16 @@ export 'src/layout/layout_presets.dart'
         HeroListLayoutPreset,
         MasterDetailLayoutPreset,
         SidebarContentLayoutPreset;
+export 'src/layout/role_presets/content_with_state_preset.dart'
+    show ContentWithStateLayoutPreset;
+export 'src/layout/role_presets/modal_sheet_preset.dart'
+    show ModalSheetLayoutPreset;
+export 'src/layout/role_presets/search_results_preset.dart'
+    show SearchResultsLayoutPreset;
+export 'src/layout/role_presets/tabbed_layout_preset.dart'
+    show TabbedLayoutPreset;
+export 'src/layout/role_presets/wizard_flow_preset.dart'
+    show WizardFlowLayoutPreset;
 
 export 'src/theme/background_palette.dart' show BackgroundPalette;
 
@@ -79,7 +91,6 @@ export 'src/util/clamps.dart'
     show
         clampBackgroundColor,
         clampFontScale,
-        clampFontScaleReporting,
         clampLayoutPreset,
         clampThemePreset,
         fontScaleDefault,

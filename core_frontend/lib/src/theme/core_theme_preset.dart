@@ -52,10 +52,6 @@ class CoreThemePreset {
 
   static List<String> list() => _registered.keys.toList();
 
-  static void register(CoreThemePreset preset) {
-    _registered[preset.name] = preset;
-  }
-
   CoreDesignTokens copyWith({
     ColorTokens? colors,
     TypographyTokens? typography,

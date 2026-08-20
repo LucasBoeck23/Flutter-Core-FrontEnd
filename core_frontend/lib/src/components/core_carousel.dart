@@ -4,8 +4,9 @@ import 'package:flutter/widgets.dart';
 
 import '../design_tokens/core_design_tokens.dart';
 import '../responsive/core_breakpoint.dart';
+import 'ui_role.dart';
 
-class CoreCarousel extends StatelessWidget {
+class CoreCarousel extends StatelessWidget implements UiRoleProvider {
 
   const CoreCarousel({
     super.key,
@@ -21,11 +22,14 @@ class CoreCarousel extends StatelessWidget {
   final bool excludeSemantics;
 
   @override
+  UiRole get uiRole => UiRole.carousel;
+
+  @override
   Widget build(BuildContext context) {
     final CoreDesignTokens tokens = CoreDesignTokens.of(context);
     final CoreBreakpoint breakpoint = CoreBreakpointX.of(context);
     final int visibleItems = _visibleItemsFor(breakpoint);
-    final double padding = _paddingFor(breakpoint, tokens);
+    final double padding = breakpoint.padding(tokens.spacing);
 
     final Widget carousel = Padding(
       padding: EdgeInsetsDirectional.all(padding),
@@ -57,29 +61,10 @@ class CoreCarousel extends StatelessWidget {
   }
 
   static int _visibleItemsFor(CoreBreakpoint breakpoint) {
-    switch (breakpoint) {
-      case CoreBreakpoint.compact:
-        return 1;
-      case CoreBreakpoint.medium:
-        return 2;
-      case CoreBreakpoint.expanded:
-      case CoreBreakpoint.large:
-        return 3;
-    }
-  }
-
-  static double _paddingFor(
-    CoreBreakpoint breakpoint,
-    CoreDesignTokens tokens,
-  ) {
-    switch (breakpoint) {
-      case CoreBreakpoint.compact:
-        return tokens.spacing.spacingS;
-      case CoreBreakpoint.medium:
-        return tokens.spacing.spacingM;
-      case CoreBreakpoint.expanded:
-      case CoreBreakpoint.large:
-        return tokens.spacing.spacingL;
-    }
+    return switch (breakpoint) {
+      CoreBreakpoint.compact => 1,
+      CoreBreakpoint.medium => 2,
+      CoreBreakpoint.expanded || CoreBreakpoint.large => 3,
+    };
   }
 }

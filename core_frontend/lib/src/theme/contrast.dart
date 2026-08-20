@@ -7,8 +7,6 @@ import 'package:flutter/painting.dart';
 
 import '../design_tokens/color_tokens.dart';
 
-/// Identifica qual par de cores (cor + cor do texto sobre ela) está com
-/// contraste insuficiente. A UI traduz isso em texto amigável.
 enum CoreContrastPair {
   primary,
   surface,
@@ -16,8 +14,6 @@ enum CoreContrastPair {
   error,
 }
 
-/// Aviso de contraste insuficiente para um par de cores específico.
-/// Usado pela UI para mostrar mensagem amigável ao end user.
 @immutable
 class CoreContrastWarning {
   const CoreContrastWarning({
@@ -29,12 +25,8 @@ class CoreContrastWarning {
   final double ratio;
 }
 
-/// Pares ficam em estado de "warning" quando o contraste está abaixo
-/// deste valor (WCAG 2.1 AA para texto normal).
 const double coreContrastWarningThreshold = 4.5;
 
-/// Pares NÃO devem ser aplicados quando o contraste está abaixo deste
-/// valor (WCAG 2.1 mínimo absoluto).
 const double coreContrastBlockThreshold = 3.0;
 
 double relativeLuminance(Color color) {
@@ -58,8 +50,12 @@ double contrastRatio(Color a, Color b) {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-/// Devolve a lista de pares cuja razão de contraste está abaixo de
-/// [coreContrastWarningThreshold]. Função pura.
+Color readableTextOn(Color background) {
+  return relativeLuminance(background) > 0.5
+      ? const Color(0xFF000000)
+      : const Color(0xFFFFFFFF);
+}
+
 List<CoreContrastWarning> computeContrastWarnings(ColorTokens colors) {
   final List<({CoreContrastPair pair, Color color, Color onColor})> pairs =
       <({CoreContrastPair pair, Color color, Color onColor})>[

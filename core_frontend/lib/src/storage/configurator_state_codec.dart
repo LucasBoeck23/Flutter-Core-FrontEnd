@@ -19,7 +19,11 @@ Map<String, Object?> coreSerializeConfiguratorState(
     'customTheme': state.customTheme == null
         ? null
         : <String, Object?>{
-            'colors': _serializeColors(state.customTheme!.colors),
+            'colors': <String, String>{
+              for (final MapEntry<String, Color> e
+                  in state.customTheme!.colors.toMap().entries)
+                e.key: _colorToHex(e.value),
+            },
             'typography': null,
           },
     'useCustomTheme': state.useCustomTheme,
@@ -54,7 +58,7 @@ CoreConfiguratorState coreDeserializeConfiguratorState(
   final String layoutPresetName = clampLayoutPreset(
     (json['layoutPresetName'] as String?) ?? defaults.layoutPresetName,
   );
-  final double fontScale = clampFontScaleReporting(
+  final double fontScale = clampFontScale(
     (json['fontScale'] as num?)?.toDouble() ?? defaults.fontScale,
   );
 
@@ -110,38 +114,10 @@ Set<CoreCustomThemeColorField> _readCustomizedFields(Object? raw) {
   return result;
 }
 
-T _enumByName<T extends Enum>(List<T> values, Object? raw, T fallback) {
-  if (raw is! String) {
-    return fallback;
-  }
-  for (final T value in values) {
-    if (value.name == raw) {
-      return value;
-    }
-  }
-  return fallback;
-}
-
-Map<String, Object?> _serializeColors(ColorTokens c) {
-  return <String, Object?>{
-    'primary': _colorToHex(c.primary),
-    'onPrimary': _colorToHex(c.onPrimary),
-    'secondary': _colorToHex(c.secondary),
-    'onSecondary': _colorToHex(c.onSecondary),
-    'surface': _colorToHex(c.surface),
-    'onSurface': _colorToHex(c.onSurface),
-    'background': _colorToHex(c.background),
-    'onBackground': _colorToHex(c.onBackground),
-    'error': _colorToHex(c.error),
-    'onError': _colorToHex(c.onError),
-    'success': _colorToHex(c.success),
-    'onSuccess': _colorToHex(c.onSuccess),
-    'warning': _colorToHex(c.warning),
-    'onWarning': _colorToHex(c.onWarning),
-    'outline': _colorToHex(c.outline),
-    'disabled': _colorToHex(c.disabled),
-  };
-}
+T _enumByName<T extends Enum>(List<T> values, Object? raw, T fallback) =>
+    raw is String
+        ? values.firstWhere((T v) => v.name == raw, orElse: () => fallback)
+        : fallback;
 
 CoreDesignTokens? _readCustomTheme(Object? raw, String themePresetName) {
   if (raw == null) {

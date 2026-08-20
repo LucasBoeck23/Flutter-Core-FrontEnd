@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 
 import '../app/state.dart';
 import '../util/app_strings.dart';
-import 'sections.dart';
+import 'sections/colors_section.dart';
+import 'sections/font_section.dart';
+import 'sections/layout_section.dart';
+import 'sections/theme_section.dart';
 import 'visual_config.dart';
 
 enum CoreConfiguratorSection {

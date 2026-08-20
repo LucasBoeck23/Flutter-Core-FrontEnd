@@ -139,16 +139,41 @@ class ColorTokens {
         disabled,
       ]);
 
-  @override
-  String toString() {
-    return 'ColorTokens('
-        'primary: $primary, onPrimary: $onPrimary, '
-        'secondary: $secondary, onSecondary: $onSecondary, '
-        'surface: $surface, onSurface: $onSurface, '
-        'background: $background, onBackground: $onBackground, '
-        'error: $error, onError: $onError, '
-        'success: $success, onSuccess: $onSuccess, '
-        'warning: $warning, onWarning: $onWarning, '
-        'outline: $outline, disabled: $disabled)';
-  }
+  Map<String, Color> toMap() => <String, Color>{
+        'primary': primary,
+        'onPrimary': onPrimary,
+        'secondary': secondary,
+        'onSecondary': onSecondary,
+        'surface': surface,
+        'onSurface': onSurface,
+        'background': background,
+        'onBackground': onBackground,
+        'error': error,
+        'onError': onError,
+        'success': success,
+        'onSuccess': onSuccess,
+        'warning': warning,
+        'onWarning': onWarning,
+        'outline': outline,
+        'disabled': disabled,
+      };
+
+  ColorTokens lerp(ColorTokens other, double t) => ColorTokens(
+        primary: Color.lerp(primary, other.primary, t)!,
+        onPrimary: Color.lerp(onPrimary, other.onPrimary, t)!,
+        secondary: Color.lerp(secondary, other.secondary, t)!,
+        onSecondary: Color.lerp(onSecondary, other.onSecondary, t)!,
+        surface: Color.lerp(surface, other.surface, t)!,
+        onSurface: Color.lerp(onSurface, other.onSurface, t)!,
+        background: Color.lerp(background, other.background, t)!,
+        onBackground: Color.lerp(onBackground, other.onBackground, t)!,
+        error: Color.lerp(error, other.error, t)!,
+        onError: Color.lerp(onError, other.onError, t)!,
+        success: Color.lerp(success, other.success, t)!,
+        onSuccess: Color.lerp(onSuccess, other.onSuccess, t)!,
+        warning: Color.lerp(warning, other.warning, t)!,
+        onWarning: Color.lerp(onWarning, other.onWarning, t)!,
+        outline: Color.lerp(outline, other.outline, t)!,
+        disabled: Color.lerp(disabled, other.disabled, t)!,
+      );
 }

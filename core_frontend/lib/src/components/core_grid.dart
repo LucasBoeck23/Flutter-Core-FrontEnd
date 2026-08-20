@@ -4,8 +4,9 @@ import 'package:flutter/widgets.dart';
 
 import '../design_tokens/core_design_tokens.dart';
 import '../responsive/core_breakpoint.dart';
+import 'ui_role.dart';
 
-class CoreGrid extends StatelessWidget {
+class CoreGrid extends StatelessWidget implements UiRoleProvider {
 
   const CoreGrid({
     super.key,
@@ -21,23 +22,21 @@ class CoreGrid extends StatelessWidget {
   final bool excludeSemantics;
 
   @override
+  UiRole get uiRole => UiRole.grid;
+
+  @override
   Widget build(BuildContext context) {
     final CoreDesignTokens tokens = CoreDesignTokens.of(context);
     final CoreBreakpoint breakpoint = CoreBreakpointX.of(context);
 
     final int crossAxisCount = switch (breakpoint) {
       CoreBreakpoint.compact => 2,
-      CoreBreakpoint.medium => 4,
-      CoreBreakpoint.expanded => 8,
-      CoreBreakpoint.large => 12,
+      CoreBreakpoint.medium => 3,
+      CoreBreakpoint.expanded => 4,
+      CoreBreakpoint.large => 6,
     };
 
-    final double outerPadding = switch (breakpoint) {
-      CoreBreakpoint.compact => tokens.spacing.spacingS,
-      CoreBreakpoint.medium => tokens.spacing.spacingM,
-      CoreBreakpoint.expanded => tokens.spacing.spacingL,
-      CoreBreakpoint.large => tokens.spacing.spacingL,
-    };
+    final double outerPadding = breakpoint.padding(tokens.spacing);
 
     final Widget grid = GridView.count(
       crossAxisCount: crossAxisCount,

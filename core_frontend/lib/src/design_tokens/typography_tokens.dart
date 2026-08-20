@@ -1,11 +1,11 @@
 library;
 
+import 'package:flutter/material.dart' show TextTheme;
 import 'package:flutter/painting.dart' show TextStyle;
 import 'package:meta/meta.dart';
 
 @immutable
 class TypographyTokens {
-
   const TypographyTokens({
     required this.displayLarge,
     required this.displayMedium,
@@ -19,7 +19,6 @@ class TypographyTokens {
     required this.labelLarge,
     required this.labelSmall,
   });
-
   final TextStyle displayLarge;
 
   final TextStyle displayMedium;
@@ -104,14 +103,32 @@ class TypographyTokens {
         labelSmall,
       ]);
 
-  @override
-  String toString() {
-    return 'TypographyTokens('
-        'displayLarge: $displayLarge, displayMedium: $displayMedium, '
-        'headlineLarge: $headlineLarge, headlineMedium: $headlineMedium, '
-        'titleLarge: $titleLarge, titleMedium: $titleMedium, '
-        'bodyLarge: $bodyLarge, bodyMedium: $bodyMedium, '
-        'bodySmall: $bodySmall, '
-        'labelLarge: $labelLarge, labelSmall: $labelSmall)';
-  }
+  TextTheme toTextTheme() => TextTheme(
+        displayLarge: displayLarge,
+        displayMedium: displayMedium,
+        headlineLarge: headlineLarge,
+        headlineMedium: headlineMedium,
+        titleLarge: titleLarge,
+        titleMedium: titleMedium,
+        bodyLarge: bodyLarge,
+        bodyMedium: bodyMedium,
+        bodySmall: bodySmall,
+        labelLarge: labelLarge,
+        labelSmall: labelSmall,
+      );
+
+  TypographyTokens lerp(TypographyTokens other, double t) => TypographyTokens(
+        displayLarge: TextStyle.lerp(displayLarge, other.displayLarge, t)!,
+        displayMedium: TextStyle.lerp(displayMedium, other.displayMedium, t)!,
+        headlineLarge: TextStyle.lerp(headlineLarge, other.headlineLarge, t)!,
+        headlineMedium:
+            TextStyle.lerp(headlineMedium, other.headlineMedium, t)!,
+        titleLarge: TextStyle.lerp(titleLarge, other.titleLarge, t)!,
+        titleMedium: TextStyle.lerp(titleMedium, other.titleMedium, t)!,
+        bodyLarge: TextStyle.lerp(bodyLarge, other.bodyLarge, t)!,
+        bodyMedium: TextStyle.lerp(bodyMedium, other.bodyMedium, t)!,
+        bodySmall: TextStyle.lerp(bodySmall, other.bodySmall, t)!,
+        labelLarge: TextStyle.lerp(labelLarge, other.labelLarge, t)!,
+        labelSmall: TextStyle.lerp(labelSmall, other.labelSmall, t)!,
+      );
 }

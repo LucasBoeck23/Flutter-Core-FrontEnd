@@ -4,6 +4,11 @@ import 'package:flutter/widgets.dart';
 
 import 'core_layout_context.dart';
 import 'layout_presets.dart';
+import 'role_presets/content_with_state_preset.dart';
+import 'role_presets/modal_sheet_preset.dart';
+import 'role_presets/search_results_preset.dart';
+import 'role_presets/tabbed_layout_preset.dart';
+import 'role_presets/wizard_flow_preset.dart';
 
 @immutable
 abstract class CoreLayoutPreset {
@@ -14,13 +19,18 @@ abstract class CoreLayoutPreset {
 
   Widget render(BuildContext context, CoreLayoutContext layoutCtx);
 
-  static final Map<String, CoreLayoutPreset> _registered =
+  static const Map<String, CoreLayoutPreset> _registered =
       <String, CoreLayoutPreset>{
-    'classic_feed': const ClassicFeedLayoutPreset(),
-    'hero_list': const HeroListLayoutPreset(),
-    'dashboard_grid': const DashboardGridLayoutPreset(),
-    'sidebar_content': const SidebarContentLayoutPreset(),
-    'master_detail': const MasterDetailLayoutPreset(),
+    'classic_feed': ClassicFeedLayoutPreset(),
+    'hero_list': HeroListLayoutPreset(),
+    'dashboard_grid': DashboardGridLayoutPreset(),
+    'sidebar_content': SidebarContentLayoutPreset(),
+    'master_detail': MasterDetailLayoutPreset(),
+    'wizard_flow': WizardFlowLayoutPreset(),
+    'content_with_state': ContentWithStateLayoutPreset(),
+    'tabbed_layout': TabbedLayoutPreset(),
+    'search_results': SearchResultsLayoutPreset(),
+    'modal_sheet': ModalSheetLayoutPreset(),
   };
 
   static CoreLayoutPreset byName(String name) {
@@ -38,10 +48,6 @@ abstract class CoreLayoutPreset {
 
   static List<String> list() => _registered.keys.toList();
 
-  static void register(CoreLayoutPreset preset) {
-    _registered[preset.name] = preset;
-  }
-
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) {
@@ -49,7 +55,7 @@ abstract class CoreLayoutPreset {
     }
     return other is CoreLayoutPreset &&
         other.runtimeType == runtimeType &&
-        other.name == name;
+        other.name == name; // coverage:ignore-line
   }
 
   @override

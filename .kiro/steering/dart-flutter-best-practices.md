@@ -13,9 +13,8 @@ Síntese de [dart.dev/effective-dart](https://dart.dev/effective-dart), [docs.fl
 - Imports na ordem: `dart:`, `package:`, relativos. Cada bloco em ordem alfabética. (O `dart format` cuida.)
 
 ### Documentação
-- Use `///` para doc comments em símbolos públicos. Primeira linha = uma frase resumo.
-- Refira identificadores com `[Identifier]` para gerar links na docgen.
-- Não documente o óbvio. `int count` não precisa de "/// The count.".
+
+- **Sem comentários no código.** Símbolos públicos contam apenas com nome autoexplicativo, tipos precisos e estrutura clara. Documentação contextual vai em `ARCHITECTURE.md`, `README.md` ou specs `.kiro/specs/`, nunca como `///` no `.dart`.
 
 ### Uso de tipos
 - Anote tipos em parâmetros públicos sempre. Em locais, pode inferir.

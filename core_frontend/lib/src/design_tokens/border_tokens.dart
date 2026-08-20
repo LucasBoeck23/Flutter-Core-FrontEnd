@@ -1,5 +1,7 @@
 library;
 
+import 'dart:ui' show lerpDouble;
+
 import 'package:meta/meta.dart';
 
 @immutable
@@ -44,11 +46,12 @@ class BorderTokens {
   int get hashCode =>
       Object.hash(borderWidthThin, borderWidthMedium, borderWidthThick);
 
-  @override
-  String toString() {
-    return 'BorderTokens('
-        'borderWidthThin: $borderWidthThin, '
-        'borderWidthMedium: $borderWidthMedium, '
-        'borderWidthThick: $borderWidthThick)';
-  }
+  BorderTokens lerp(BorderTokens other, double t) => BorderTokens(
+        borderWidthThin:
+            lerpDouble(borderWidthThin, other.borderWidthThin, t)!,
+        borderWidthMedium:
+            lerpDouble(borderWidthMedium, other.borderWidthMedium, t)!,
+        borderWidthThick:
+            lerpDouble(borderWidthThick, other.borderWidthThick, t)!,
+      );
 }

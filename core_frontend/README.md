@@ -186,8 +186,3 @@ the active locale is neither available, the library falls back to
 standard `flutter_localizations` delegates when `localizationsDelegates`
 is not provided.
 
-## Example
-
-A runnable example app lives under [`example/`](example/) and
-demonstrates `CoreApp`, `CoreConfigurator`, every generic component,
-every theme preset and every layout preset.

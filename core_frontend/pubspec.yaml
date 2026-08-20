@@ -34,6 +34,7 @@ dev_dependencies:
     sdk: flutter
   glados: ^1.1.7
   mocktail: ^1.0.4
+  shared_preferences_platform_interface: ^2.4.1
 
 flutter:
   uses-material-design: true

@@ -17,7 +17,7 @@ Future<void> _pumpCard(
   Widget? subtitle,
   Widget? content,
   Widget? trailing,
-  Widget? actions,
+  List<Widget>? actions,
 }) async {
   await tester.pumpWidget(
     CoreApp(
@@ -66,7 +66,9 @@ void main() {
         subtitle: const Text('subtítulo', key: Key('subtitle')),
         content: const Text('corpo', key: Key('content')),
         trailing: const Icon(Icons.info, key: Key('trailing')),
-        actions: const Icon(Icons.more_vert, key: Key('actions')),
+        actions: const <Widget>[
+          Icon(Icons.more_vert, key: Key('actions')),
+        ],
       );
 
       for (final String k in <String>[

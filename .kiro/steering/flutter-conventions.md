@@ -40,7 +40,7 @@ Quando a decisão é binária e exaustiva já roda dentro do callee, `is` é ace
 - Classes públicas da lib: prefixo `Core*` (`CoreApp`, `CoreCard`, `CoreLayout`, `CoreConfiguratorStateController`).
 - Constantes top-level: `camelCase` com prefixo do domínio quando útil (`fontScaleMin`, `coreConfiguratorPersistenceDebounce`).
 - Privado por `_` no nome (regra do Dart). Use mesmo dentro do arquivo.
-- Identificadores e símbolos públicos em **inglês**. Comentários e specs em pt-BR.
+- Identificadores e símbolos públicos em **inglês**. Specs em pt-BR. Sem comentários no código.
 
 ## Trailing commas
 

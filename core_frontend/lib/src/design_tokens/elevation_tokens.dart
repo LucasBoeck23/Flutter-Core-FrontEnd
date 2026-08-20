@@ -1,5 +1,7 @@
 library;
 
+import 'dart:ui' show lerpDouble;
+
 import 'package:meta/meta.dart';
 
 @immutable
@@ -61,13 +63,13 @@ class ElevationTokens {
         elevationOverlay,
       );
 
-  @override
-  String toString() {
-    return 'ElevationTokens('
-        'elevationNone: $elevationNone, '
-        'elevationLow: $elevationLow, '
-        'elevationMedium: $elevationMedium, '
-        'elevationHigh: $elevationHigh, '
-        'elevationOverlay: $elevationOverlay)';
-  }
+  ElevationTokens lerp(ElevationTokens other, double t) => ElevationTokens(
+        elevationNone: lerpDouble(elevationNone, other.elevationNone, t)!,
+        elevationLow: lerpDouble(elevationLow, other.elevationLow, t)!,
+        elevationMedium:
+            lerpDouble(elevationMedium, other.elevationMedium, t)!,
+        elevationHigh: lerpDouble(elevationHigh, other.elevationHigh, t)!,
+        elevationOverlay:
+            lerpDouble(elevationOverlay, other.elevationOverlay, t)!,
+      );
 }

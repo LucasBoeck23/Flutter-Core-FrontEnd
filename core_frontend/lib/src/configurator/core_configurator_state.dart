@@ -8,8 +8,6 @@ import '../layout/core_layout_mode.dart';
 import '../theme/core_theme_mode.dart';
 import '../util/app_colors.dart';
 
-/// Identifica qual slot do [ColorTokens] ativo o end user está editando
-/// pelo color picker do `CoreConfigurator`.
 enum CoreCustomThemeColorField {
   primary,
   secondary,
@@ -34,22 +32,10 @@ class CoreConfiguratorState {
   final CoreThemeMode themeMode;
   final String themePresetName;
 
-  /// Tokens com sobrescritas escolhidas pelo end user (color picker).
-  /// Ficam guardados mesmo quando [useCustomTheme] é falso, para que
-  /// o usuário possa religar a paleta sem perder os ajustes.
   final CoreDesignTokens? customTheme;
 
-  /// Quando `true` e [customTheme] não é nulo, o tema final usa as
-  /// cores customizadas. Quando `false`, o preset declarado em
-  /// [themePresetName] (ou o resolvido por sistema) é usado mesmo
-  /// se [customTheme] estiver definido.
   final bool useCustomTheme;
 
-  /// Conjunto de campos que o end user **explicitamente** escolheu via
-  /// picker. Os demais fields em [customTheme] são herdados do preset
-  /// base (servem como ponto de partida quando o usuário começa a
-  /// customizar). A UI usa este set para mostrar o estado "vazio" nos
-  /// rows que ainda não foram tocados.
   final Set<CoreCustomThemeColorField> customizedFields;
 
   final Color backgroundColor;
@@ -111,7 +97,7 @@ class CoreConfiguratorState {
         other.themePresetName == themePresetName &&
         other.customTheme == customTheme &&
         other.useCustomTheme == useCustomTheme &&
-        _setEquals(other.customizedFields, customizedFields) &&
+        setEquals(other.customizedFields, customizedFields) &&
         other.backgroundColor == backgroundColor &&
         other.fontScale == fontScale &&
         other.layoutMode == layoutMode &&
@@ -144,15 +130,4 @@ class CoreConfiguratorState {
         'layoutMode: $layoutMode, '
         'layoutPresetName: $layoutPresetName)';
   }
-}
-
-bool _setEquals(
-  Set<CoreCustomThemeColorField> a,
-  Set<CoreCustomThemeColorField> b,
-) {
-  if (a.length != b.length) return false;
-  for (final CoreCustomThemeColorField f in a) {
-    if (!b.contains(f)) return false;
-  }
-  return true;
 }

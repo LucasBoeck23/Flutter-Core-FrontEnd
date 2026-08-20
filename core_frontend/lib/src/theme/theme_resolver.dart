@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../configurator/core_configurator_state.dart';
 import '../design_tokens/color_tokens.dart';
 import '../design_tokens/core_design_tokens.dart';
-import '../design_tokens/typography_tokens.dart';
 import 'background_palette.dart';
 import 'contrast.dart';
 import 'core_theme_mode.dart';
@@ -19,15 +18,9 @@ ResolvedTheme resolveTheme(
 ) {
   final String activePresetName =
       resolveActivePresetName(state, platformBrightness);
-  final CoreDesignTokens baseTokens = _selectBaseTokens(
-    state,
-    activePresetName,
-  );
+  final CoreDesignTokens baseTokens =
+      _selectBaseTokens(state, activePresetName);
 
-  // Quando o usuário liga a paleta personalizada, o customTheme manda:
-  // background e surface vêm dele, não do swatch. Caso contrário, o
-  // swatch (state.backgroundColor) ganha — desde que a cor seja válida
-  // pra alguma palette registrada.
   final Color resolvedBackground;
   final Color resolvedSurface;
   if (state.useCustomTheme && state.customTheme != null) {
@@ -43,41 +36,42 @@ ResolvedTheme resolveTheme(
     resolvedSurface = resolvedBackground;
   }
 
-  // Deriva cores de texto a partir da luminância do fundo escolhido.
-  // Garante que `onBackground`/`onSurface` sempre tenham contraste >= 4.5
-  // contra o fundo, independente do preset base ou de cores custom.
-  final Color onResolvedBackground =
-      _readableTextOn(resolvedBackground, baseTokens.colors);
-  final Color onResolvedSurface =
-      _readableTextOn(resolvedSurface, baseTokens.colors);
-
   final ColorTokens personalizedColors = baseTokens.colors.copyWith(
     background: resolvedBackground,
     surface: resolvedSurface,
-    onBackground: onResolvedBackground,
-    onSurface: onResolvedSurface,
+    onBackground: _readableTextOn(resolvedBackground, baseTokens.colors),
+    onSurface: _readableTextOn(resolvedSurface, baseTokens.colors),
   );
-  final CoreDesignTokens resolvedTokens = baseTokens.copyWith(
-    colors: personalizedColors,
-  );
+  final CoreDesignTokens resolvedTokens =
+      baseTokens.copyWith(colors: personalizedColors);
 
   final Brightness brightness =
-      _brightnessForBackground(resolvedTokens.colors.background);
+      relativeLuminance(resolvedTokens.colors.background) > 0.5
+          ? Brightness.light
+          : Brightness.dark;
+  final ColorTokens c = resolvedTokens.colors;
   final ThemeData themeData = ThemeData(
     useMaterial3: true,
     brightness: brightness,
-    colorScheme: _colorSchemeFromTokens(resolvedTokens.colors, brightness),
-    textTheme: _textThemeFromTokens(resolvedTokens.typography),
+    colorScheme: ColorScheme(
+      brightness: brightness,
+      primary: c.primary,
+      onPrimary: c.onPrimary,
+      secondary: c.secondary,
+      onSecondary: c.onSecondary,
+      surface: c.surface,
+      onSurface: c.onSurface,
+      error: c.error,
+      onError: c.onError,
+      outline: c.outline,
+    ),
+    textTheme: resolvedTokens.typography.toTextTheme(),
     extensions: <ThemeExtension<dynamic>>[resolvedTokens],
   );
 
   return (themeData: themeData, tokens: resolvedTokens);
 }
 
-/// Escolhe a cor de texto que vai sobre [bg]: prefere o `onBackground` do
-/// preset base se ele já tiver contraste suficiente; caso contrário, cai
-/// para preto/branco puro conforme a luminância do fundo. Garante mínimo
-/// 4.5 (WCAG AA texto normal) sempre que possível.
 Color _readableTextOn(Color bg, ColorTokens base) {
   const double minRatio = 4.5;
   if (contrastRatio(bg, base.onBackground) >= minRatio) {
@@ -86,10 +80,7 @@ Color _readableTextOn(Color bg, ColorTokens base) {
   if (contrastRatio(bg, base.onSurface) >= minRatio) {
     return base.onSurface;
   }
-  // Fallback final: preto se fundo claro, branco se fundo escuro.
-  return relativeLuminance(bg) > 0.5
-      ? const Color(0xFF000000)
-      : const Color(0xFFFFFFFF);
+  return readableTextOn(bg);
 }
 
 String resolveActivePresetName(
@@ -99,22 +90,18 @@ String resolveActivePresetName(
   if (state.themePresetName == 'high_contrast') {
     return 'high_contrast';
   }
-  switch (state.themeMode) {
-    case CoreThemeMode.light:
-      return 'light';
-    case CoreThemeMode.dark:
-      return 'dark';
-    case CoreThemeMode.system:
-      return platformBrightness == Brightness.dark ? 'dark' : 'light';
-    case CoreThemeMode.custom:
-      return state.themePresetName;
-  }
+  return switch (state.themeMode) {
+    CoreThemeMode.light => 'light',
+    CoreThemeMode.dark => 'dark',
+    CoreThemeMode.system =>
+      platformBrightness == Brightness.dark ? 'dark' : 'light',
+    CoreThemeMode.custom => state.themePresetName,
+  };
 }
 
 CoreConfiguratorState syncBackgroundWithActivePreset(
   CoreConfiguratorState state,
 ) {
-  
   final String paletteName = resolveActivePresetName(state, Brightness.light);
   if (BackgroundPalette.isAllowed(paletteName, state.backgroundColor)) {
     return state;
@@ -128,48 +115,8 @@ CoreDesignTokens _selectBaseTokens(
   CoreConfiguratorState state,
   String activePresetName,
 ) {
-  // Custom theme só vale quando o end user explicitamente o ligou.
-  // Permite mexer nas cores no picker e desligar a aplicação sem perder
-  // os ajustes (eles ficam guardados em state.customTheme).
   if (state.useCustomTheme && state.customTheme != null) {
     return state.customTheme!;
   }
   return CoreThemePreset.byName(activePresetName).tokens;
-}
-
-Brightness _brightnessForBackground(Color background) {
-  return relativeLuminance(background) > 0.5
-      ? Brightness.light
-      : Brightness.dark;
-}
-
-ColorScheme _colorSchemeFromTokens(ColorTokens colors, Brightness brightness) {
-  return ColorScheme(
-    brightness: brightness,
-    primary: colors.primary,
-    onPrimary: colors.onPrimary,
-    secondary: colors.secondary,
-    onSecondary: colors.onSecondary,
-    surface: colors.surface,
-    onSurface: colors.onSurface,
-    error: colors.error,
-    onError: colors.onError,
-    outline: colors.outline,
-  );
-}
-
-TextTheme _textThemeFromTokens(TypographyTokens typography) {
-  return TextTheme(
-    displayLarge: typography.displayLarge,
-    displayMedium: typography.displayMedium,
-    headlineLarge: typography.headlineLarge,
-    headlineMedium: typography.headlineMedium,
-    titleLarge: typography.titleLarge,
-    titleMedium: typography.titleMedium,
-    bodyLarge: typography.bodyLarge,
-    bodyMedium: typography.bodyMedium,
-    bodySmall: typography.bodySmall,
-    labelLarge: typography.labelLarge,
-    labelSmall: typography.labelSmall,
-  );
 }

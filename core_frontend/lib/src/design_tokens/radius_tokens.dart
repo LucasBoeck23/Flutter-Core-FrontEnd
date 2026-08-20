@@ -1,5 +1,7 @@
 library;
 
+import 'dart:ui' show lerpDouble;
+
 import 'package:meta/meta.dart';
 
 @immutable
@@ -51,12 +53,10 @@ class RadiusTokens {
   @override
   int get hashCode => Object.hash(radiusS, radiusM, radiusL, radiusFull);
 
-  @override
-  String toString() {
-    return 'RadiusTokens('
-        'radiusS: $radiusS, '
-        'radiusM: $radiusM, '
-        'radiusL: $radiusL, '
-        'radiusFull: $radiusFull)';
-  }
+  RadiusTokens lerp(RadiusTokens other, double t) => RadiusTokens(
+        radiusS: lerpDouble(radiusS, other.radiusS, t)!,
+        radiusM: lerpDouble(radiusM, other.radiusM, t)!,
+        radiusL: lerpDouble(radiusL, other.radiusL, t)!,
+        radiusFull: lerpDouble(radiusFull, other.radiusFull, t)!,
+      );
 }

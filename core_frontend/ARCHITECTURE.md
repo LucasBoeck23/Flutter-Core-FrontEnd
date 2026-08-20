@@ -288,7 +288,7 @@ Sem `if (curated != null)`, sem `if (locked == true)`, sem misturar três estado
 **Como o developer usa.** O `CoreApp` aceita `visual: VisualConfig.open` por default (compat retroativo):
 
 ```dart
-// 1. Tudo aberto — útil para ferramentas internas e o Example_App
+// 1. Tudo aberto — útil para ferramentas internas
 runApp(const CoreApp(home: MyApp()));
 
 // 2. Marca da loja: só light/dark, paleta curada, fonte travada em 'system',

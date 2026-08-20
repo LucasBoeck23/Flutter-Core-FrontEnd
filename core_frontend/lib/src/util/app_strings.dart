@@ -1,7 +1,7 @@
 library;
 
 abstract final class AppStrings {
-  // ── Configurator chrome ─────────────────────────────────────────────
+
   static const String configuratorTitle = 'Configurações';
   static const String resetAllButton = 'Redefinir tudo';
   static const String resetAllConfirmTitle = 'Redefinir todas as configurações?';
@@ -11,13 +11,11 @@ abstract final class AppStrings {
   static const String confirmButton = 'Confirmar';
   static const String cancelButton = 'Cancelar';
 
-  // ── Section titles ──────────────────────────────────────────────────
   static const String themeSectionTitle = 'Tema';
   static const String colorsSectionTitle = 'Cores';
   static const String fontSectionTitle = 'Fonte';
   static const String layoutSectionTitle = 'Layout';
 
-  // ── Theme section ───────────────────────────────────────────────────
   static const String themeModeLabel = 'Modo de tema';
   static const String themeModeSystem = 'Sistema';
   static const String themeModeLight = 'Claro';
@@ -25,7 +23,6 @@ abstract final class AppStrings {
   static const String themePresetHighContrast = 'Alto contraste';
   static const String resetThemeButton = 'Redefinir tema';
 
-  // ── Colors section ──────────────────────────────────────────────────
   static const String backgroundColorLabel = 'Cor de fundo';
   static const String useCustomThemeLabel = 'Usar paleta personalizada';
   static const String useCustomThemeHint =
@@ -61,14 +58,11 @@ abstract final class AppStrings {
     return 'contraste $formatted (mínimo 4,5)';
   }
 
-  // ── Font section ────────────────────────────────────────────────────
   static const String fontScaleLabel = 'Tamanho da fonte';
 
-  /// Formato pt-BR (vírgula decimal): `1,20x`.
   static String fontScaleValue(double scale) =>
       '${scale.toStringAsFixed(2).replaceAll('.', ',')}x';
 
-  // ── Layout section ──────────────────────────────────────────────────
   static const String layoutModeLabel = 'Modo de layout';
   static const String layoutModePreset = 'Predefinido';
   static const String layoutModeCustom = 'Personalizado';
@@ -78,4 +72,31 @@ abstract final class AppStrings {
   static const String layoutPresetDashboardGrid = 'Painel em grade';
   static const String layoutPresetSidebarContent = 'Barra lateral + conteúdo';
   static const String layoutPresetMasterDetail = 'Mestre + detalhe';
+
+  static const String tabPrefix = 'Aba';
+  static const String emptyStateTitle = 'Nada por aqui ainda';
+  static const String emptyStateMessage =
+      'Quando houver conteúdo, ele aparecerá nesta seção.';
+  static const String searchEmptyTitle = 'Sem resultados';
+
+  static String tabLabelForRole(Object role) {
+    final String name = role.toString().split('.').last;
+    switch (name) {
+      case 'header':
+        return 'Cabeçalho';
+      case 'hero':
+        return 'Destaque';
+      case 'body':
+        return 'Conteúdo';
+      case 'carousel':
+        return 'Carrossel';
+      case 'grid':
+        return 'Grade';
+      case 'list':
+        return 'Lista';
+      case 'card':
+        return 'Cartão';
+    }
+    return name;
+  }
 }

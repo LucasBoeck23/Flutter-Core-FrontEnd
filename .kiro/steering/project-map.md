@@ -59,6 +59,6 @@ Total atual: **92 testes**, **0 issues** no analyzer.
 
 ## Métricas atuais
 
-- 41 arquivos `.dart` em `lib/`.
-- ~4.195 LOC.
-- 110/110 testes verdes, 0 issues.
+- 43 arquivos `.dart` em `lib/`.
+- ~5.053 LOC.
+- 129/129 testes verdes, 0 issues.

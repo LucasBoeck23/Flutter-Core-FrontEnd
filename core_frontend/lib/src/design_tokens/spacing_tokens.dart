@@ -1,5 +1,7 @@
 library;
 
+import 'dart:ui' show lerpDouble;
+
 import 'package:meta/meta.dart';
 
 @immutable
@@ -68,14 +70,12 @@ class SpacingTokens {
         spacingXXL,
       );
 
-  @override
-  String toString() {
-    return 'SpacingTokens('
-        'spacingXS: $spacingXS, '
-        'spacingS: $spacingS, '
-        'spacingM: $spacingM, '
-        'spacingL: $spacingL, '
-        'spacingXL: $spacingXL, '
-        'spacingXXL: $spacingXXL)';
-  }
+  SpacingTokens lerp(SpacingTokens other, double t) => SpacingTokens(
+        spacingXS: lerpDouble(spacingXS, other.spacingXS, t)!,
+        spacingS: lerpDouble(spacingS, other.spacingS, t)!,
+        spacingM: lerpDouble(spacingM, other.spacingM, t)!,
+        spacingL: lerpDouble(spacingL, other.spacingL, t)!,
+        spacingXL: lerpDouble(spacingXL, other.spacingXL, t)!,
+        spacingXXL: lerpDouble(spacingXXL, other.spacingXXL, t)!,
+      );
 }

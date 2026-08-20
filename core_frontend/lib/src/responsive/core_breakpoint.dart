@@ -2,6 +2,8 @@ library;
 
 import 'package:flutter/widgets.dart';
 
+import '../design_tokens/spacing_tokens.dart';
+
 enum CoreBreakpoint {
 
   compact,
@@ -26,4 +28,19 @@ extension CoreBreakpointX on CoreBreakpoint {
     final double width = MediaQuery.sizeOf(context).width;
     return breakpointFromWidth(width);
   }
+
+  double padding(SpacingTokens spacing) {
+    switch (this) {
+      case CoreBreakpoint.compact:
+        return spacing.spacingS;
+      case CoreBreakpoint.medium:
+        return spacing.spacingM;
+      case CoreBreakpoint.expanded:
+      case CoreBreakpoint.large:
+        return spacing.spacingL;
+    }
+  }
+
+  bool get isWide =>
+      this == CoreBreakpoint.expanded || this == CoreBreakpoint.large;
 }

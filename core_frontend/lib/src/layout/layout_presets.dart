@@ -2,86 +2,68 @@ library;
 
 import 'package:flutter/widgets.dart';
 
-import '../design_tokens/spacing_tokens.dart';
+import '../components/ui_role.dart';
 import '../responsive/core_breakpoint.dart';
 import 'core_layout_context.dart';
 import 'core_layout_preset.dart';
+import 'layout_helpers.dart';
 
-// ---------------------------------------------------------------------------
-// Shared helpers used by every preset.
-// ---------------------------------------------------------------------------
-
-const List<String> _kCanonicalCompactSlotOrder = <String>[
-  'header',
-  'hero',
-  'sidebar',
-  'master',
-  'primary',
-  'secondary',
-  'detail',
-  'footer',
-];
-
-double _resolveLayoutPadding(CoreBreakpoint breakpoint, SpacingTokens spacing) {
-  switch (breakpoint) {
-    case CoreBreakpoint.compact:
-      return spacing.spacingS;
-    case CoreBreakpoint.medium:
-      return spacing.spacingM;
-    case CoreBreakpoint.expanded:
-    case CoreBreakpoint.large:
-      return spacing.spacingL;
+Map<String, Widget> _slotsFromContext(CoreLayoutContext ctx) {
+  if (ctx.slots.isNotEmpty) {
+    return ctx.slots;
   }
+  if (ctx.roles.isEmpty) {
+    return const <String, Widget>{};
+  }
+  final double gap = ctx.breakpoint.padding(ctx.tokens.spacing);
+
+  final List<Widget> primary = <Widget>[
+    ...?ctx.roles[UiRole.body],
+    ...?ctx.roles[UiRole.list],
+    ...?ctx.roles[UiRole.grid],
+    ...?ctx.roles[UiRole.carousel],
+    ...?ctx.roles[UiRole.card],
+  ];
+
+  final List<Widget> footer = <Widget>[
+    ...?ctx.roles[UiRole.actions],
+    ...?ctx.roles[UiRole.footer],
+  ];
+
+  final Map<String, Widget> slots = <String, Widget>{};
+  if (ctx.roles[UiRole.header]?.isNotEmpty ?? false) {
+    slots['header'] = stackVertical(ctx.roles[UiRole.header], gap);
+  }
+  if (ctx.roles[UiRole.hero]?.isNotEmpty ?? false) {
+    slots['hero'] = stackVertical(ctx.roles[UiRole.hero], gap);
+  }
+  if (primary.isNotEmpty) {
+    slots['primary'] = stackVertical(primary, gap);
+  }
+  if (footer.isNotEmpty) {
+    slots['footer'] = stackVertical(footer, gap);
+  }
+  return slots;
 }
 
-bool _isWideBreakpoint(CoreBreakpoint breakpoint) {
-  return breakpoint == CoreBreakpoint.expanded ||
-      breakpoint == CoreBreakpoint.large;
+Widget _buildCompactStack(CoreLayoutContext ctx) {
+  final Map<String, Widget> slots = _slotsFromContext(ctx);
+  final double pad = ctx.breakpoint.padding(ctx.tokens.spacing);
+  final List<Widget> presentSlots = <Widget>[
+    for (final String name in canonicalCompactSlotOrder)
+      if (slots[name] case final Widget w) w,
+  ];
+  return paddedColumn(pad: pad, children: joinWithGap(presentSlots, pad));
 }
-
-Widget _buildCompactStack(CoreLayoutContext layoutCtx) {
-  final double spacing =
-      _resolveLayoutPadding(layoutCtx.breakpoint, layoutCtx.tokens.spacing);
-  final List<Widget> children = <Widget>[];
-  for (final String slotName in _kCanonicalCompactSlotOrder) {
-    final Widget? slot = layoutCtx.slots[slotName];
-    if (slot == null) {
-      continue;
-    }
-    if (children.isNotEmpty) {
-      children.add(SizedBox(height: spacing));
-    }
-    children.add(slot);
-  }
-  if (children.isEmpty) {
-    return const SizedBox.shrink();
-  }
-  return Padding(
-    padding: EdgeInsetsDirectional.all(spacing),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: children,
-    ),
-  );
-}
-
-// ---------------------------------------------------------------------------
-// classic_feed: canonical vertical stack for any breakpoint.
-// ---------------------------------------------------------------------------
 
 final class ClassicFeedLayoutPreset extends CoreLayoutPreset {
   const ClassicFeedLayoutPreset() : super(name: 'classic_feed');
 
   @override
-  Widget render(BuildContext context, CoreLayoutContext layoutCtx) {
-    return _buildCompactStack(layoutCtx);
+  Widget render(BuildContext context, CoreLayoutContext ctx) {
+    return _buildCompactStack(ctx);
   }
 }
-
-// ---------------------------------------------------------------------------
-// hero_list: hero spans full width, primary capped on wide breakpoints.
-// ---------------------------------------------------------------------------
 
 const double _kHeroListPrimaryMaxWidth = 1080;
 
@@ -89,122 +71,78 @@ final class HeroListLayoutPreset extends CoreLayoutPreset {
   const HeroListLayoutPreset() : super(name: 'hero_list');
 
   @override
-  Widget render(BuildContext context, CoreLayoutContext layoutCtx) {
-    final Widget? hero = layoutCtx.slots['hero'];
-    final Widget? primary = layoutCtx.slots['primary'];
-    final Widget? header = layoutCtx.slots['header'];
-    final Widget? footer = layoutCtx.slots['footer'];
+  Widget render(BuildContext context, CoreLayoutContext ctx) {
+    final Map<String, Widget> slots = _slotsFromContext(ctx);
+    final Widget? hero = slots['hero'];
+    if (hero == null) return _buildCompactStack(ctx);
 
-    // Without a hero we behave like classic_feed.
-    if (hero == null) {
-      return _buildCompactStack(layoutCtx);
-    }
+    final double pad = ctx.breakpoint.padding(ctx.tokens.spacing);
+    final Widget? header = slots['header'];
+    final Widget? primary = slots['primary'];
+    final Widget? footer = slots['footer'];
 
-    final double pad =
-        _resolveLayoutPadding(layoutCtx.breakpoint, layoutCtx.tokens.spacing);
-    final bool wide = _isWideBreakpoint(layoutCtx.breakpoint);
+    final Widget? constrainedPrimary = primary == null
+        ? null
+        : ctx.breakpoint.isWide
+            ? Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: _kHeroListPrimaryMaxWidth,
+                  ),
+                  child: primary,
+                ),
+              )
+            : primary;
 
-    final List<Widget> children = <Widget>[];
-    if (header != null) {
-      children
-        ..add(header)
-        ..add(SizedBox(height: pad));
-    }
-    children.add(hero);
-    if (primary != null) {
-      children.add(SizedBox(height: pad));
-      if (wide) {
-        children.add(
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: _kHeroListPrimaryMaxWidth,
-              ),
-              child: primary,
-            ),
-          ),
-        );
-      } else {
-        children.add(primary);
-      }
-    }
-    if (footer != null) {
-      children
-        ..add(SizedBox(height: pad))
-        ..add(footer);
-    }
-
-    return Padding(
-      padding: EdgeInsetsDirectional.all(pad),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: children,
+    return paddedColumn(
+      pad: pad,
+      children: joinWithGap(
+        <Widget>[
+          ?header,
+          hero,
+          ?constrainedPrimary,
+          ?footer,
+        ],
+        pad,
       ),
     );
   }
 }
-
-// ---------------------------------------------------------------------------
-// dashboard_grid: side-by-side primary 2/3 + secondary 1/3 on wide.
-// ---------------------------------------------------------------------------
 
 final class DashboardGridLayoutPreset extends CoreLayoutPreset {
   const DashboardGridLayoutPreset() : super(name: 'dashboard_grid');
 
   @override
-  Widget render(BuildContext context, CoreLayoutContext layoutCtx) {
-    final Widget? primary = layoutCtx.slots['primary'];
-    final Widget? secondary = layoutCtx.slots['secondary'];
+  Widget render(BuildContext context, CoreLayoutContext ctx) {
+    final Map<String, Widget> slots = _slotsFromContext(ctx);
+    final Widget? primary = slots['primary'];
+    final Widget? secondary = slots['secondary'];
 
-    final bool sideBySide = _isWideBreakpoint(layoutCtx.breakpoint) &&
-        primary != null &&
-        secondary != null;
-    if (!sideBySide) {
-      return _buildCompactStack(layoutCtx);
+    if (!ctx.breakpoint.isWide || primary == null || secondary == null) {
+      return _buildCompactStack(ctx);
     }
 
-    final double pad =
-        _resolveLayoutPadding(layoutCtx.breakpoint, layoutCtx.tokens.spacing);
-    final Widget? header = layoutCtx.slots['header'];
-    final Widget? footer = layoutCtx.slots['footer'];
-
-    final List<Widget> children = <Widget>[];
-    if (header != null) {
-      children
-        ..add(header)
-        ..add(SizedBox(height: pad));
-    }
-    children.add(
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Expanded(flex: 2, child: primary),
-          SizedBox(width: pad),
-          Expanded(flex: 1, child: secondary),
+    final double pad = ctx.breakpoint.padding(ctx.tokens.spacing);
+    return paddedColumn(
+      pad: pad,
+      children: joinWithGap(
+        <Widget>[
+          if (slots['header'] case final Widget h) h,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(flex: 2, child: primary),
+              SizedBox(width: pad),
+              Expanded(flex: 1, child: secondary),
+            ],
+          ),
+          if (slots['footer'] case final Widget f) f,
         ],
-      ),
-    );
-    if (footer != null) {
-      children
-        ..add(SizedBox(height: pad))
-        ..add(footer);
-    }
-
-    return Padding(
-      padding: EdgeInsetsDirectional.all(pad),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: children,
+        pad,
       ),
     );
   }
 }
-
-// ---------------------------------------------------------------------------
-// sidebar_content: fixed-width sidebar + flexible primary on wide.
-// ---------------------------------------------------------------------------
 
 const double _kSidebarWidthExpanded = 280;
 const double _kSidebarWidthLarge = 320;
@@ -213,139 +151,83 @@ final class SidebarContentLayoutPreset extends CoreLayoutPreset {
   const SidebarContentLayoutPreset() : super(name: 'sidebar_content');
 
   @override
-  Widget render(BuildContext context, CoreLayoutContext layoutCtx) {
-    final Widget? sidebar = layoutCtx.slots['sidebar'];
-    final Widget? primary = layoutCtx.slots['primary'];
+  Widget render(BuildContext context, CoreLayoutContext ctx) {
+    final Map<String, Widget> slots = _slotsFromContext(ctx);
+    final Widget? sidebar = slots['sidebar'];
+    final Widget? primary = slots['primary'];
 
-    final bool sideBySide = _isWideBreakpoint(layoutCtx.breakpoint) &&
-        sidebar != null &&
-        primary != null;
-    if (!sideBySide) {
-      return _buildCompactStack(layoutCtx);
+    if (!ctx.breakpoint.isWide || sidebar == null || primary == null) {
+      return _buildCompactStack(ctx);
     }
 
-    final double pad =
-        _resolveLayoutPadding(layoutCtx.breakpoint, layoutCtx.tokens.spacing);
-    final double sidebarWidth = layoutCtx.breakpoint == CoreBreakpoint.large
+    final double pad = ctx.breakpoint.padding(ctx.tokens.spacing);
+    final double sidebarWidth = ctx.breakpoint == CoreBreakpoint.large
         ? _kSidebarWidthLarge
         : _kSidebarWidthExpanded;
 
-    final Widget? header = layoutCtx.slots['header'];
-    final Widget? footer = layoutCtx.slots['footer'];
-
-    final List<Widget> children = <Widget>[];
-    if (header != null) {
-      children
-        ..add(header)
-        ..add(SizedBox(height: pad));
-    }
-    children.add(
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          SizedBox(width: sidebarWidth, child: sidebar),
-          SizedBox(width: pad),
-          Expanded(child: primary),
+    return paddedColumn(
+      pad: pad,
+      children: joinWithGap(
+        <Widget>[
+          if (slots['header'] case final Widget h) h,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              SizedBox(width: sidebarWidth, child: sidebar),
+              SizedBox(width: pad),
+              Expanded(child: primary),
+            ],
+          ),
+          if (slots['footer'] case final Widget f) f,
         ],
-      ),
-    );
-    if (footer != null) {
-      children
-        ..add(SizedBox(height: pad))
-        ..add(footer);
-    }
-
-    return Padding(
-      padding: EdgeInsetsDirectional.all(pad),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: children,
+        pad,
       ),
     );
   }
 }
 
-// ---------------------------------------------------------------------------
-// master_detail: master only on compact/medium; master 1/3 + detail 2/3 wide.
-// ---------------------------------------------------------------------------
-
 final class MasterDetailLayoutPreset extends CoreLayoutPreset {
   const MasterDetailLayoutPreset() : super(name: 'master_detail');
 
   @override
-  Widget render(BuildContext context, CoreLayoutContext layoutCtx) {
-    final Widget? master = layoutCtx.slots['master'];
-    final Widget? detail = layoutCtx.slots['detail'];
-    final Widget? header = layoutCtx.slots['header'];
-    final Widget? footer = layoutCtx.slots['footer'];
+  Widget render(BuildContext context, CoreLayoutContext ctx) {
+    final Map<String, Widget> slots = _slotsFromContext(ctx);
+    final Widget? master = slots['master'];
+    final Widget? detail = slots['detail'];
+    final double pad = ctx.breakpoint.padding(ctx.tokens.spacing);
 
-    final double pad =
-        _resolveLayoutPadding(layoutCtx.breakpoint, layoutCtx.tokens.spacing);
-
-    if (!_isWideBreakpoint(layoutCtx.breakpoint)) {
-      // Compact / medium: render only master. The consumer app is responsible
-      // for navigating to detail (Navigator.push or similar).
-      final List<Widget> children = <Widget>[];
-      if (header != null) {
-        children
-          ..add(header)
-          ..add(SizedBox(height: pad));
-      }
-      if (master != null) {
-        children.add(master);
-      }
-      if (footer != null) {
-        children
-          ..add(SizedBox(height: pad))
-          ..add(footer);
-      }
-      if (children.isEmpty) {
-        return const SizedBox.shrink();
-      }
-      return Padding(
-        padding: EdgeInsetsDirectional.all(pad),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: children,
+    if (!ctx.breakpoint.isWide) {
+      return paddedColumn(
+        pad: pad,
+        children: joinWithGap(
+          <Widget>[
+            if (slots['header'] case final Widget h) h,
+            ?master,
+            if (slots['footer'] case final Widget f) f,
+          ],
+          pad,
         ),
       );
     }
 
-    // Wide: side-by-side master 1/3 + detail 2/3.
-    if (master == null || detail == null) {
-      return _buildCompactStack(layoutCtx);
-    }
+    if (master == null || detail == null) return _buildCompactStack(ctx);
 
-    final List<Widget> children = <Widget>[];
-    if (header != null) {
-      children
-        ..add(header)
-        ..add(SizedBox(height: pad));
-    }
-    children.add(
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Expanded(flex: 1, child: master),
-          SizedBox(width: pad),
-          Expanded(flex: 2, child: detail),
+    return paddedColumn(
+      pad: pad,
+      children: joinWithGap(
+        <Widget>[
+          if (slots['header'] case final Widget h) h,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(flex: 1, child: master),
+              SizedBox(width: pad),
+              Expanded(flex: 2, child: detail),
+            ],
+          ),
+          if (slots['footer'] case final Widget f) f,
         ],
-      ),
-    );
-    if (footer != null) {
-      children
-        ..add(SizedBox(height: pad))
-        ..add(footer);
-    }
-
-    return Padding(
-      padding: EdgeInsetsDirectional.all(pad),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: children,
+        pad,
       ),
     );
   }

@@ -25,22 +25,6 @@ void main() {
     });
   });
 
-  group('assembleSlots', () {
-    test('filtra slots null e preserva ordem de inserção', () {
-      final List<Widget> result = assembleSlots(<String, Widget?>{
-        'a': const SizedBox(key: Key('a')),
-        'b': null,
-        'c': const SizedBox(key: Key('c')),
-      });
-      expect(result.length, 2);
-
-      // Os widgets foram embrulhados em Semantics, então os Keys ficam
-      // no descendente. Usamos o tipo do Semantics pra confirmar a ordem.
-      expect(result[0], isA<Semantics>());
-      expect(result[1], isA<Semantics>());
-    });
-  });
-
   group('wrapSlotMap', () {
     test('retorna mapa com apenas slots não-nulos, indexado por chave', () {
       final Map<String, Widget> result = wrapSlotMap(<String, Widget?>{
